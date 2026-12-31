@@ -1,0 +1,36 @@
+name: Render reel
+on:
+  workflow_dispatch:
+    inputs:
+      film:    { description: "Film file", default: "film_guard.js" }
+      length:  { description: "Seconds", default: "10.6" }
+      sound:   { description: "Sound list", default: "sound.guard.json" }
+      scale:   { description: "Size (1 = 1080x1920)", default: "0.5" }
+      quality: { description: "Quality (1 = final)", default: "0.8" }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: unzip -q reel-engine.zip
+      - run: node setup.mjs
+        working-directory: engine
+      - name: Render picture and sound
+        working-directory: engine
+        env:
+          M: ./${{ inputs.film }}
+          LEN: ${{ inputs.length }}
+          S: ${{ inputs.scale }}
+          Q: ${{ inputs.quality }}
+          SOUND: ${{ inputs.sound }}
+        run: |
+          node render.mjs video out/film.mp4 1
+          node sound.mjs "$SOUND" out/sound.wav
+          node finish.mjs out/film.mp4 out/sound_no-song.wav out/reel.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: engine/out/reel.mp4
